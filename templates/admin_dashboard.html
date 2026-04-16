@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>管理员控制台 - WireGuard VPN</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="container">
+      <section class="panel">
+        <div class="header-row">
+          <h1>申请审批</h1>
+          <form method="post" action="{{ url_for('admin_logout') }}">
+            <button class="btn" type="submit">退出登录</button>
+          </form>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <section class="flash-wrap">
+          {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+        {% endif %}
+        {% endwith %}
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>邮箱</th>
+                <th>状态</th>
+                <th>申请时间</th>
+                <th>处理信息</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in applications %}
+              <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.username }}</td>
+                <td>{{ item.email }}</td>
+                <td><span class="status {{ item.status }}">{{ item.status }}</span></td>
+                <td>{{ item.created_at }}</td>
+                <td>{{ item.message or '-' }}</td>
+                <td>
+                  {% if item.status == 'pending' or item.status == 'failed' %}
+                  <form method="post" action="{{ url_for('approve_application', app_id=item.id) }}">
+                    <button class="btn primary" type="submit">批准并发配置</button>
+                  </form>
+                  {% else %}
+                  -
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="7">暂无申请记录</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

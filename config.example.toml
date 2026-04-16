@@ -1,0 +1,29 @@
+[app]
+host = "0.0.0.0"
+port = 5005
+secret_key = "change-this-in-production"
+
+[admin]
+username = "admin"
+password = "admin123"
+
+[smtp]
+host = "smtp.example.com"
+port = 587
+username = "mailer@example.com"
+password = "your-smtp-password"
+sender = "vpn-admin@example.com"
+security = "starttls"  # starttls | ssl | plain
+starttls = true        # 兼容旧配置：未设置 security 时使用该项
+timeout_seconds = 30
+require_auth = true
+
+[wireguard]
+provision_mode = "demo"
+interface = "wg0"
+server_public_key = ""
+server_endpoint = "vpn.example.com:51820"
+client_dns = "1.1.1.1"
+allowed_ips = "0.0.0.0/0,::/0"
+client_network = "10.0.0"
+client_ip_start = "10"

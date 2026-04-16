@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>管理员登录 - WireGuard VPN</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="container narrow">
+      <section class="panel form-panel">
+        <h1>管理员登录</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <section class="flash-wrap">
+          {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+        {% endif %}
+        {% endwith %}
+        <form method="post" class="apply-form">
+          <label>
+            管理员账号
+            <input type="text" name="username" required />
+          </label>
+          <label>
+            管理员密码
+            <input type="password" name="password" required />
+          </label>
+          <button type="submit" class="btn primary">登录</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

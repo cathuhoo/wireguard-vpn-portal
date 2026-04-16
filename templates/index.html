@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WireGuard VPN 服务门户</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <h1>WireGuard VPN 服务门户</h1>
+        <p>下载官方客户端，提交账号申请，管理员审批后自动发放配置文件。</p>
+        <a class="admin-link" href="{{ url_for('admin_login') }}">管理员登录</a>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% endwith %}
+
+      <section class="panel">
+        <h2>客户端下载</h2>
+        <div class="cards">
+          {% for c in clients %}
+          <article class="card">
+            <h3>{{ c.name }}</h3>
+            <p class="meta">平台：{{ c.platform }} | 架构：{{ c.arch }}</p>
+            <p class="note">{{ c.note }}</p>
+            <div class="actions">
+              {% if c.local_exists %}
+              <a class="btn primary" href="{{ c.local_url }}">下载本地镜像</a>
+              {% else %}
+              <span class="tag">本地未缓存</span>
+              {% endif %}
+              <a class="btn" href="{{ c.source_url }}" target="_blank" rel="noreferrer">官方来源</a>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel form-panel">
+        <h2>申请 WireGuard 账号</h2>
+        <form method="post" action="{{ url_for('apply_account') }}" class="apply-form">
+          <label>
+            用户名
+            <input type="text" name="username" minlength="3" maxlength="32" required placeholder="例如: zhangsan" />
+          </label>
+          <label>
+            邮箱地址
+            <input type="email" name="email" required placeholder="name@example.com" />
+          </label>
+          <button type="submit" class="btn primary">提交申请</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
