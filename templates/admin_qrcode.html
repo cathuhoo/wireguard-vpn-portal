@@ -11,7 +11,9 @@
       <section class="panel">
         <h1>配置二维码</h1>
         <p class="note">用户：{{ item.username }} | 邮箱：{{ item.email }}</p>
-        <div class="qr-wrap">{{ qr_svg|safe }}</div>
+        <div class="qr-wrap">
+          <img src="{{ url_for('qrcode_image', app_id=item.id) }}" alt="WireGuard 配置二维码" class="qr-image" />
+        </div>
         <div class="actions">
           <a class="btn" href="{{ url_for('download_config', app_id=item.id) }}">下载配置文件</a>
           <a class="btn" href="{{ url_for('admin_dashboard') }}">返回管理台</a>

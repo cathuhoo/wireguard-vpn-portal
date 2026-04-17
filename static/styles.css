@@ -239,6 +239,12 @@ td {
   height: auto;
 }
 
+.qr-image {
+  display: block;
+  width: min(320px, 100%);
+  height: auto;
+}
+
 @media (max-width: 640px) {
   .hero {
     padding: 22px;

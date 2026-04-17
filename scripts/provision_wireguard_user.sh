@@ -81,7 +81,10 @@ CLIENT_PUBLIC_KEY=$(echo "$CLIENT_PRIVATE_KEY" | wg pubkey)
 CLIENT_PRESHARED_KEY=$(wg genpsk)
 
 # Add peer to runtime interface
-sudo wg set "$WG_INTERFACE" peer "$CLIENT_PUBLIC_KEY" preshared-key <(echo "$CLIENT_PRESHARED_KEY") allowed-ips "$CLIENT_IP/32"
+PSK_FILE=$(mktemp)
+trap 'rm -f "$PSK_FILE"' EXIT
+echo "$CLIENT_PRESHARED_KEY" > "$PSK_FILE"
+sudo wg set "$WG_INTERFACE" peer "$CLIENT_PUBLIC_KEY" preshared-key "$PSK_FILE" allowed-ips "$CLIENT_IP/32"
 
 # Persist peer config
 WG_CONF="/etc/wireguard/${WG_INTERFACE}.conf"

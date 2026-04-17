@@ -4,6 +4,9 @@ port = 5005
 debug = false
 secret_key = "change-this-in-production"
 
+[portal]
+public_url = "http://47.94.130.193:5005"
+
 [admin]
 username = "admin"
 password = "admin123"

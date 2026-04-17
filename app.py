@@ -9,6 +9,7 @@ except ModuleNotFoundError:
     import tomli as tomllib
 from datetime import datetime
 from email.message import EmailMessage
+from email.utils import make_msgid
 from pathlib import Path
 import smtplib
 import socket
@@ -27,7 +28,6 @@ from flask import (
     url_for,
 )
 import qrcode
-from qrcode.image.svg import SvgImage
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -220,8 +220,14 @@ def provision_wireguard_user(username: str, email: str) -> Path:
 
 def build_wireguard_env() -> dict:
     run_env = os.environ.copy()
+    provision_mode = get_setting("wireguard.provision_mode", default=None, env_key="WG_PROVISION_MODE")
+    if provision_mode in (None, ""):
+        # Backward-compatible alias: allow wireguard.mode in config.toml.
+        provision_mode = get_setting("wireguard.mode", default=None)
+    if provision_mode not in (None, ""):
+        run_env["WG_PROVISION_MODE"] = str(provision_mode)
+
     wg_config_map = {
-        "wireguard.provision_mode": "WG_PROVISION_MODE",
         "wireguard.interface": "WG_INTERFACE",
         "wireguard.server_public_key": "WG_SERVER_PUBLIC_KEY",
         "wireguard.server_endpoint": "WG_SERVER_ENDPOINT",
@@ -266,11 +272,12 @@ def read_config_text(config_path: str) -> str:
         return f.read()
 
 
-def generate_qr_svg(data: str) -> str:
-    image = qrcode.make(data, image_factory=SvgImage, box_size=10, border=2)
+def generate_qr_png(data: str) -> io.BytesIO:
+    image = qrcode.make(data, box_size=10, border=2)
     buffer = io.BytesIO()
     image.save(buffer)
-    return buffer.getvalue().decode("utf-8")
+    buffer.seek(0)
+    return buffer
 
 
 def send_config_email(recipient: str, username: str, config_path: Path):
@@ -301,16 +308,56 @@ def send_config_email(recipient: str, username: str, config_path: Path):
     if not smtp_host or not smtp_user or not smtp_pass or not sender:
         raise RuntimeError("SMTP 配置不完整，请在 config.toml 或环境变量中设置 host/username/password/sender")
 
+    portal_url = str(
+        get_setting(
+            "portal.public_url",
+            default=get_setting("app.public_url", default="http://47.94.130.193:5005"),
+        )
+    ).rstrip("/")
+
     msg = EmailMessage()
     msg["Subject"] = f"WireGuard VPN 配置文件 - {username}"
     msg["From"] = sender
     msg["To"] = recipient
+    config_text = read_config_text(str(config_path))
+    qr_png = generate_qr_png(config_text).getvalue()
+    qr_cid = make_msgid()
+
     msg.set_content(
         "您好，\n\n"
-        "您的 WireGuard VPN 账号已开通。"
-        "请下载附件配置文件并导入客户端。\n\n"
+        "您的 WireGuard VPN 账号已开通。\n"
+        "请按以下步骤使用：\n"
+        f"1) 下载客户端：访问 {portal_url}/\n"
+        "2) 导入方式A（推荐）：打开客户端，使用“扫描二维码/Scan QR Code”导入本邮件中的二维码。\n"
+        "3) 导入方式B：下载附件中的 .conf 配置文件，在客户端中选择“从文件导入/Import from file”。\n"
+        "4) 导入成功后连接 VPN。\n\n"
+        "本邮件附件：\n"
+        "- WireGuard 配置文件（.conf）\n"
+        "- 二维码图片（.png）\n\n"
         "如有问题请联系管理员。\n"
     )
+    msg.add_alternative(
+        f"""\
+<html>
+  <body>
+    <p>您好，</p>
+    <p>您的 WireGuard VPN 账号已开通。</p>
+    <p><strong>使用说明：</strong></p>
+    <ol>
+      <li>下载客户端：访问 <a href="{portal_url}/">{portal_url}/</a></li>
+      <li>导入方式 A（推荐）：打开客户端，使用“扫描二维码 / Scan QR Code”导入下方二维码。</li>
+      <li>导入方式 B：下载附件中的 <code>.conf</code> 配置文件，在客户端中选择“从文件导入 / Import from file”。</li>
+      <li>导入成功后连接 VPN。</li>
+    </ol>
+    <p>本邮件附件包含：配置文件（<code>.conf</code>）和二维码图片（<code>.png</code>）。</p>
+    <p><img src="cid:{qr_cid[1:-1]}" alt="WireGuard 配置二维码" style="max-width:360px;height:auto;" /></p>
+    <p>如有问题请联系管理员。</p>
+  </body>
+</html>
+""",
+        subtype="html",
+    )
+    msg.get_payload()[1].add_related(qr_png, maintype="image", subtype="png", cid=qr_cid)
 
     with open(config_path, "rb") as f:
         content = f.read()
@@ -320,6 +367,12 @@ def send_config_email(recipient: str, username: str, config_path: Path):
         maintype="application",
         subtype="octet-stream",
         filename=config_path.name,
+    )
+    msg.add_attachment(
+        qr_png,
+        maintype="image",
+        subtype="png",
+        filename=f"{username}-qrcode.png",
     )
 
     try:
@@ -492,8 +545,22 @@ def view_qrcode(app_id: int):
         flash(str(exc), "error")
         return redirect(url_for("admin_dashboard"))
 
-    qr_svg = generate_qr_svg(config_text)
-    return render_template("admin_qrcode.html", item=row, qr_svg=qr_svg)
+    return render_template("admin_qrcode.html", item=row)
+
+
+@app.route("/admin/applications/<int:app_id>/qrcode.png")
+def qrcode_image(app_id: int):
+    guard = admin_required()
+    if guard is not None:
+        return guard
+
+    row = get_application_or_404(app_id)
+    if row["status"] != "approved" or not row["config_path"]:
+        abort(404)
+
+    config_text = read_config_text(row["config_path"])
+    png_data = generate_qr_png(config_text)
+    return send_file(png_data, mimetype="image/png")
 
 
 @app.route("/admin/applications/<int:app_id>/revoke", methods=["POST"])
