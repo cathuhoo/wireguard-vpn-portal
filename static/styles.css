@@ -116,6 +116,12 @@ h1 {
   background: var(--brand-2);
 }
 
+.btn.danger {
+  border-color: var(--err);
+  color: #fff;
+  background: var(--err);
+}
+
 .tag {
   display: inline-block;
   background: #f0f3fa;
@@ -204,6 +210,33 @@ td {
 
 .status.approved {
   color: var(--ok);
+}
+
+.status.revoked {
+  color: var(--muted);
+}
+
+.admin-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-actions form {
+  margin: 0;
+}
+
+.qr-wrap {
+  margin: 14px 0 18px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+}
+
+.qr-wrap svg {
+  display: block;
+  width: min(320px, 100%);
+  height: auto;
 }
 
 @media (max-width: 640px) {

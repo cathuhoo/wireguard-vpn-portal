@@ -53,6 +53,14 @@
                   <form method="post" action="{{ url_for('approve_application', app_id=item.id) }}">
                     <button class="btn primary" type="submit">批准并发配置</button>
                   </form>
+                  {% elif item.status == 'approved' %}
+                  <div class="admin-actions">
+                    <a class="btn" href="{{ url_for('download_config', app_id=item.id) }}">下载配置</a>
+                    <a class="btn" href="{{ url_for('view_qrcode', app_id=item.id) }}">查看二维码</a>
+                    <form method="post" action="{{ url_for('revoke_application', app_id=item.id) }}">
+                      <button class="btn danger" type="submit">撤销配置</button>
+                    </form>
+                  </div>
                   {% else %}
                   -
                   {% endif %}

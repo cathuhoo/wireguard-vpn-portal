@@ -7,6 +7,7 @@
 - 后台：管理员登录查看申请并审批
 - 审批动作：调用服务器开通脚本生成用户配置
 - 审批动作：通过邮件将配置文件作为附件发送给用户
+- 后台：对已批准用户下载配置、查看导入二维码、撤销客户端配置
 
 ## 1. 快速启动
 
@@ -103,6 +104,7 @@ SQLite 数据库：`data/vpn_portal.db`
 - `static/styles.css`：样式
 - `scripts/download_clients.sh`：客户端下载脚本
 - `scripts/provision_wireguard_user.sh`：用户开通脚本
+- `scripts/revoke_wireguard_user.sh`：用户撤销脚本
 
 ## 6. 客户端来源说明
 
